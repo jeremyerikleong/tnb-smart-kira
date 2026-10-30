@@ -7,6 +7,7 @@ export interface BillState {
     totalBillAmount: number;
     totalDaysInMonth: number;
     roommates: Roommate[];
+    nextRoommateNumber: number;
 }
 
 export interface ConfirmModalProps {

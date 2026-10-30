@@ -71,15 +71,19 @@ export default function App() {
   };
 
   function addRoommate() {
-    const newId = Date.now().toString();
     setState(prev => ({
       ...prev,
       roommates: [
         ...prev.roommates,
-        { id: newId, name: `Roommate ${prev.roommates.length + 1}`, absentDays: 0, baseShareWeight: 1 }
-      ]
+        {
+          id: Date.now().toString(),
+          name: `Roommate ${prev.nextRoommateNumber}`,
+          absentDays: 0,
+        }
+      ],
+      nextRoommateNumber: prev.nextRoommateNumber + 1
     }));
-  };
+  }
 
   function confirmReset() {
     setResetModalOpen(true);

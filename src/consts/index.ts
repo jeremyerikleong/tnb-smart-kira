@@ -11,4 +11,5 @@ export const DEFAULT_STATE: BillState = {
     totalBillAmount: 0,
     totalDaysInMonth: 0,
     roommates: [],
+    nextRoommateNumber: 1
 };
