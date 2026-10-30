@@ -168,13 +168,16 @@ export default function App() {
                 <HelpCircle className="w-3.5 h-3.5" />
                 <span>How it Works</span>
               </button>
-              <button
-                onClick={confirmReset}
-                title="Reset sample data"
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700 transition"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
+
+              {activeTab !== 'guide' && (
+                <button
+                  onClick={confirmReset}
+                  title="Reset data"
+                  className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700 transition"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </header>
