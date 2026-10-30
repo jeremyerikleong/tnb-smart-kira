@@ -9,7 +9,7 @@ export const DEFAULT_ROOMMATES: Roommate[] = [
 
 export const DEFAULT_STATE: BillState = {
     totalBillAmount: 0,
-    totalDaysInMonth: 0,
+    totalDaysInMonth: 30,
     roommates: [],
     nextRoommateNumber: 1
 };
