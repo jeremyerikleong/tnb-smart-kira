@@ -135,9 +135,11 @@ export default function App() {
         <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-md">
           <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-yellow-400 to-amber-600 flex items-center justify-center shadow-lg shadow-yellow-500/20 text-slate-950 font-bold">
-                <Zap className="w-6 h-6 fill-slate-950" />
-              </div>
+              <img
+                src="/tnb-smart-kira.jpeg"
+                alt="TNB Smart Kira Logo"
+                className="w-10 h-10 rounded-sm object-contain"
+              />
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
                   TNB Smart Kira
