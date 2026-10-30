@@ -4,6 +4,7 @@ import type { BillState, Roommate } from './types';
 import { DEFAULT_STATE } from './consts';
 import Guidance from './components/Guidance';
 import EmptyBillSummary from './components/EmptyBillSummary';
+import ConfirmModal from './components/ConfirmModal';
 import Footer from './components/Footer';
 
 export default function App() {
@@ -19,6 +20,8 @@ export default function App() {
 
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'calculator' | 'guide'>('calculator');
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -78,16 +81,13 @@ export default function App() {
     }));
   };
 
-  function removeRoommate(id: string) {
-    setState(prev => ({
-      ...prev,
-      roommates: prev.roommates.filter(r => r.id !== id)
-    }));
-  };
+  function confirmReset() {
+    setResetModalOpen(true);
+  }
 
-  function resetToDefault() {
-    setState(DEFAULT_STATE);
-  };
+  function removeRoommate(id: string, name: string) {
+    setDeleteTarget({ id, name });
+  }
 
   function generateSummary() {
     const dateStr = new Date().toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
@@ -126,288 +126,317 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-900 text-slate-100 font-sans antialiased selection:bg-yellow-500 selection:text-slate-950">
-      <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-md">
-        <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-yellow-400 to-amber-600 flex items-center justify-center shadow-lg shadow-yellow-500/20 text-slate-950 font-bold">
-              <Zap className="w-6 h-6 fill-slate-950" />
-            </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
-                TNB Smart Kira
-              </h1>
-              <p className="text-xs text-slate-400">Prorate utility bills based on nights slept at home</p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setActiveTab('calculator')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${activeTab === 'calculator'
-                ? 'bg-yellow-500 text-slate-950 font-semibold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-            >
-              Calculator
-            </button>
-            <button
-              onClick={() => setActiveTab('guide')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1 ${activeTab === 'guide'
-                ? 'bg-yellow-500 text-slate-950 font-semibold shadow'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>How it Works</span>
-            </button>
-            <button
-              onClick={resetToDefault}
-              title="Reset sample data"
-              className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700 transition"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 pt-6">
-        {activeTab === 'guide' ? <Guidance /> : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-xl backdrop-blur-sm">
-                <div className="flex items-center space-x-2.5 mb-4">
-                  <div className="p-2 bg-yellow-500/10 rounded-lg text-yellow-400">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <h2 className="font-bold text-base text-white">1. Bill & Billing Cycle Details</h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Total TNB Bill Amount (RM) *
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm font-semibold">RM</span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={state.totalBillAmount === 0 ? '' : state.totalBillAmount}
-                        onChange={evt => {
-                          let val = evt.target.value;
-                          val = val.replace(/[^0-9.]/g, '');
-
-                          const parts = val.split('.');
-                          if (parts.length > 2) {
-                            val = parts[0] + '.' + parts.slice(1).join('');
-                          }
-
-                          setState(s => ({
-                            ...s,
-                            totalBillAmount: val === '' ? 0 : (val.endsWith('.') ? val as any : parseFloat(val) || 0)
-                          }));
-                        }}
-                        onFocus={evt => evt.target.select()}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-yellow-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        placeholder="0.00"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Total Days in This Month / Cycle
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
-                        <Calendar className="w-4 h-4 text-slate-400" />
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={state.totalDaysInMonth === 0 ? '' : state.totalDaysInMonth}
-                        onChange={evt => {
-                          const val = evt.target.value.replace(/\D/g, '');
-                          setState(s => ({ ...s, totalDaysInMonth: parseInt(val, 10) || 0 }));
-                        }}
-                        onFocus={evt => evt.target.select()}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        placeholder="30"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                      Estimated Per-Day Rate (RM)
-                    </label>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-yellow-400 text-sm font-bold">RM</span>
-                      <input
-                        type="text"
-                        readOnly
-                        tabIndex={-1}
-                        value={calculationResults.perDayRate.toFixed(2)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm font-extrabold text-yellow-400 focus:outline-none focus:ring-0 focus:border-slate-700 cursor-default select-none pointer-events-none opacity-90"
-                      />
-                    </div>
-                    <p className="text-[10px] text-slate-400 mt-1">Calculated automatically based on net bill divided by total house present days.</p>
-                  </div>
-                </div>
+    <>
+      <div className="min-h-screen flex flex-col bg-slate-900 text-slate-100 font-sans antialiased selection:bg-yellow-500 selection:text-slate-950">
+        <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-md">
+          <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-linear-to-br from-yellow-400 to-amber-600 flex items-center justify-center shadow-lg shadow-yellow-500/20 text-slate-950 font-bold">
+                <Zap className="w-6 h-6 fill-slate-950" />
               </div>
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
+                  TNB Smart Kira
+                </h1>
+                <p className="text-xs text-slate-400">Prorate utility bills based on nights slept at home</p>
+              </div>
+            </div>
 
-              <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-xl backdrop-blur-sm">
-                <div className={`flex items-center justify-between ${state.roommates.length === 0 ? 'mb-0' : 'mb-4'}`}>
-                  <div className="flex items-center space-x-2.5">
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setActiveTab('calculator')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${activeTab === 'calculator'
+                  ? 'bg-yellow-500 text-slate-950 font-semibold shadow'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+              >
+                Calculator
+              </button>
+              <button
+                onClick={() => setActiveTab('guide')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1 ${activeTab === 'guide'
+                  ? 'bg-yellow-500 text-slate-950 font-semibold shadow'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>How it Works</span>
+              </button>
+              <button
+                onClick={confirmReset}
+                title="Reset sample data"
+                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700 transition"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 py-6">
+          {activeTab === 'guide' ? <Guidance /> : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-xl backdrop-blur-sm">
+                  <div className="flex items-center space-x-2.5 mb-4">
                     <div className="p-2 bg-yellow-500/10 rounded-lg text-yellow-400">
-                      <Users className="w-5 h-5" />
+                      <FileText className="w-5 h-5" />
                     </div>
+                    <h2 className="font-bold text-base text-white">1. Bill & Billing Cycle Details</h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <h2 className="font-bold text-base text-white">2. Housemates & Days Away</h2>
-                      <p className="text-xs text-slate-400">Enter how many days each person was away</p>
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        Total TNB Bill Amount (RM) *
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm font-semibold">RM</span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={state.totalBillAmount === 0 ? '' : state.totalBillAmount}
+                          onChange={evt => {
+                            let val = evt.target.value;
+                            val = val.replace(/[^0-9.]/g, '');
+
+                            const parts = val.split('.');
+                            if (parts.length > 2) {
+                              val = parts[0] + '.' + parts.slice(1).join('');
+                            }
+
+                            setState(s => ({
+                              ...s,
+                              totalBillAmount: val === '' ? 0 : (val.endsWith('.') ? val as any : parseFloat(val) || 0)
+                            }));
+                          }}
+                          onFocus={evt => evt.target.select()}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-yellow-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          placeholder="0.00"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        Total Days in This Month / Cycle
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm">
+                          <Calendar className="w-4 h-4 text-slate-400" />
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          value={state.totalDaysInMonth === 0 ? '' : state.totalDaysInMonth}
+                          onChange={evt => {
+                            const val = evt.target.value.replace(/\D/g, '');
+                            setState(s => ({ ...s, totalDaysInMonth: parseInt(val, 10) || 0 }));
+                          }}
+                          onFocus={evt => evt.target.select()}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-500 transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          placeholder="30"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        Estimated Per-Day Rate (RM)
+                      </label>
+                      <div className="relative">
+                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-yellow-400 text-sm font-bold">RM</span>
+                        <input
+                          type="text"
+                          readOnly
+                          tabIndex={-1}
+                          value={calculationResults.perDayRate.toFixed(2)}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm font-extrabold text-yellow-400 focus:outline-none focus:ring-0 focus:border-slate-700 cursor-default select-none pointer-events-none opacity-90"
+                        />
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-1">Calculated automatically based on net bill divided by total house present days.</p>
                     </div>
                   </div>
-
-                  <button
-                    onClick={addRoommate}
-                    className="flex items-center px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-semibold rounded-xl text-xs transition shadow"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span className="hidden md:flex md:ml-1">Add Person</span>
-                  </button>
                 </div>
 
-                <div className="space-y-3">
-                  {state.roommates.map((room, index) => {
-                    const presentDays = Math.max(0, state.totalDaysInMonth - room.absentDays);
-                    return (
-                      <div
-                        key={room.id}
-                        className="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center space-x-3 w-full sm:w-1/3">
-                          <span className="w-6 h-6 rounded-full bg-slate-800 text-yellow-400 font-bold text-xs flex items-center justify-center border border-slate-700 shrink-0">
-                            {index + 1}
-                          </span>
-                          <input
-                            type="text"
-                            value={room.name}
-                            onChange={evt => updateRoommate(room.id, 'name', evt.target.value)}
-                            className="bg-transparent border-b border-slate-700 focus:border-yellow-500 text-sm font-semibold text-white px-1 py-0.5 w-full focus:outline-none"
-                            placeholder="Name"
-                          />
-                        </div>
-
-                        <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
-                          <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Days Away</label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              value={room.absentDays === 0 ? '' : room.absentDays}
-                              onChange={evt => {
-                                const val = evt.target.value.replace(/\D/g, '');
-                                updateRoommate(room.id, 'absentDays', val === '' ? 0 : parseInt(val, 10));
-                              }}
-                              onFocus={evt => evt.target.select()}
-                              className="w-24 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              placeholder="0"
-                            />
-                          </div>
-
-                          <div className="text-right pl-2">
-                            <span className="text-[10px] text-slate-400 flex items-center space-x-1">
-                              <Moon className="w-3 h-3 text-yellow-400" />
-                              <span>Present</span>
-                            </span>
-                            <span className="text-xs font-bold text-yellow-400">{presentDays} days</span>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => removeRoommate(room.id)}
-                          className="text-slate-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-800 transition disabled:opacity-30 self-end sm:self-center"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-xl backdrop-blur-sm">
+                  <div className={`flex items-center justify-between ${state.roommates.length === 0 ? 'mb-0' : 'mb-4'}`}>
+                    <div className="flex items-center space-x-2.5">
+                      <div className="p-2 bg-yellow-500/10 rounded-lg text-yellow-400">
+                        <Users className="w-5 h-5" />
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-            </div>
-
-            <div className="lg:col-span-5 space-y-6">
-              <div className="bg-linear-to-br from-slate-800 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl sticky top-20">
-
-                <div className="flex items-center justify-between pb-4 border-b border-slate-700 mb-5">
-                  <div>
-                    <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
-                    <p className="text-xs text-slate-400">Deducted for absent days</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
-                    <span className="text-xl font-extrabold text-yellow-400">
-                      RM {calculationResults.netBill.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-
-                {state.roommates.length === 0 ? <EmptyBillSummary /> : (
-                  <>
-                    <div className="space-y-3 mb-6 max-h-95 overflow-y-auto">
-                      {calculationResults.detailedRoommates.map(r => (
-                        <div
-                          key={r.id}
-                          className="bg-slate-900/80 border border-slate-700 rounded-xl p-4 flex items-center justify-between"
-                        >
-                          <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-white">{r.name}</h3>
-                            <p className="text-xs text-slate-400">
-                              {r.presentDays} days present ({r.safeAbsent} days away)
-                            </p>
-                          </div>
-
-                          <div className="text-right">
-                            <span className="text-xs text-slate-400 block">To Pay</span>
-                            <span className="text-base font-extrabold text-yellow-400">
-                              RM {r.shareAmount.toFixed(2)}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                      <div>
+                        <h2 className="font-bold text-base text-white">2. Housemates & Days Away</h2>
+                        <p className="text-xs text-slate-400">Enter how many days each person was away</p>
+                      </div>
                     </div>
 
                     <button
-                      onClick={copyToClipboard}
-                      className="w-full flex items-center justify-center space-x-2 py-3 px-4 bg-linear-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 transition text-sm"
+                      onClick={addRoommate}
+                      className="flex items-center px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-semibold rounded-xl text-xs transition shadow"
                     >
-                      {copied ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          <span>Copied Summary!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Share2 className="w-4 h-4" />
-                          <span>Copy Summary</span>
-                        </>
-                      )}
+                      <Plus className="w-4 h-4" />
+                      <span className="hidden md:flex md:ml-1">Add Person</span>
                     </button>
-                  </>
-                )}
+                  </div>
+
+                  <div className="space-y-3">
+                    {state.roommates.map((room, index) => {
+                      const presentDays = Math.max(0, state.totalDaysInMonth - room.absentDays);
+                      return (
+                        <div
+                          key={room.id}
+                          className="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center space-x-3 w-full sm:w-1/3">
+                            <span className="w-6 h-6 rounded-full bg-slate-800 text-yellow-400 font-bold text-xs flex items-center justify-center border border-slate-700 shrink-0">
+                              {index + 1}
+                            </span>
+                            <input
+                              type="text"
+                              value={room.name}
+                              onChange={evt => updateRoommate(room.id, 'name', evt.target.value)}
+                              className="bg-transparent border-b border-slate-700 focus:border-yellow-500 text-sm font-semibold text-white px-1 py-0.5 w-full focus:outline-none"
+                              placeholder="Name"
+                            />
+                          </div>
+
+                          <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
+                            <div>
+                              <label className="block text-[10px] text-slate-400 mb-0.5">Days Away</label>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={room.absentDays === 0 ? '' : room.absentDays}
+                                onChange={evt => {
+                                  const val = evt.target.value.replace(/\D/g, '');
+                                  updateRoommate(room.id, 'absentDays', val === '' ? 0 : parseInt(val, 10));
+                                }}
+                                onFocus={evt => evt.target.select()}
+                                className="w-24 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-yellow-500 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                placeholder="0"
+                              />
+                            </div>
+
+                            <div className="text-right pl-2">
+                              <span className="text-[10px] text-slate-400 flex items-center space-x-1">
+                                <Moon className="w-3 h-3 text-yellow-400" />
+                                <span>Present</span>
+                              </span>
+                              <span className="text-xs font-bold text-yellow-400">{presentDays} days</span>
+                            </div>
+                          </div>
+
+                          <button
+                            onClick={() => removeRoommate(room.id, room.name)}
+                            className="text-slate-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-800 transition disabled:opacity-30 self-end sm:self-center"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+              </div>
+
+              <div className="lg:col-span-5 space-y-6">
+                <div className="bg-linear-to-br from-slate-800 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl sticky top-20">
+
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-700 mb-5">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
+                      <p className="text-xs text-slate-400">Deducted for absent days</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
+                      <span className="text-xl font-extrabold text-yellow-400">
+                        RM {calculationResults.netBill.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {state.roommates.length === 0 ? <EmptyBillSummary /> : (
+                    <>
+                      <div className="space-y-3 mb-6 max-h-95 overflow-y-auto">
+                        {calculationResults.detailedRoommates.map(r => (
+                          <div
+                            key={r.id}
+                            className="bg-slate-900/80 border border-slate-700 rounded-xl p-4 flex items-center justify-between"
+                          >
+                            <div className="space-y-1">
+                              <h3 className="text-sm font-bold text-white">{r.name}</h3>
+                              <p className="text-xs text-slate-400">
+                                {r.presentDays} days present ({r.safeAbsent} days away)
+                              </p>
+                            </div>
+
+                            <div className="text-right">
+                              <span className="text-xs text-slate-400 block">To Pay</span>
+                              <span className="text-base font-extrabold text-yellow-400">
+                                RM {r.shareAmount.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={copyToClipboard}
+                        className="w-full flex items-center justify-center space-x-2 py-3 px-4 bg-linear-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 transition text-sm"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="w-4 h-4" />
+                            <span>Copied Summary!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Share2 className="w-4 h-4" />
+                            <span>Copy Summary</span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
 
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+
+      <ConfirmModal
+        isOpen={resetModalOpen}
+        title="Reset Form"
+        message="Are you sure you want to reset all data? This will clear all bill details, cycle days, and housemate records back to default."
+        confirmText="Reset"
+        onConfirm={() => setState(DEFAULT_STATE)}
+        onClose={() => setResetModalOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={deleteTarget !== null}
+        title="Remove Housemate"
+        message="Are you sure you want to remove"
+        roommateName={deleteTarget?.name}
+        confirmText="Confirm"
+        onConfirm={() => {
+          if (deleteTarget) {
+            setState(prev => ({
+              ...prev,
+              roommates: prev.roommates.filter(r => r.id !== deleteTarget.id)
+            }));
+            setDeleteTarget(null);
+          }
+        }}
+        onClose={() => setDeleteTarget(null)}
+      />
+    </>
   );
 }

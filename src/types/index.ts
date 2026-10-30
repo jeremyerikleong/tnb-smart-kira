@@ -8,3 +8,15 @@ export interface BillState {
     totalDaysInMonth: number;
     roommates: Roommate[];
 }
+
+export interface ConfirmModalProps {
+    isOpen: boolean;
+    title: string;
+    message: string;
+    roommateName?: string;
+    warningText?: string;
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm: () => void;
+    onClose: () => void;
+}
