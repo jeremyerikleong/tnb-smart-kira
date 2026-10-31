@@ -163,7 +163,7 @@ export default function App() {
     <>
       <div className="min-h-screen flex flex-col bg-slate-900 text-slate-100 font-sans antialiased selection:bg-yellow-500 selection:text-slate-950">
         <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-md">
-          <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
               <AppLogo />
               <div>
@@ -464,16 +464,25 @@ export default function App() {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-700">
+                  <div className="flex items-start justify-between pb-4 border-b border-slate-700">
                     <div>
                       <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
                       <p className="text-xs text-slate-400">Deducted for absent days</p>
                     </div>
-                    <div className="text-right">
-                      <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
-                      <span className="text-xl font-extrabold text-yellow-400">
-                        RM {calculationResults.netBill.toFixed(2)}
-                      </span>
+                    <div className="text-right space-y-1">
+                      <div>
+                        <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
+                        <span className="text-xl font-extrabold text-yellow-400">
+                          RM {calculationResults.netBill.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="pt-1">
+                        <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Per-Day Rate</span>
+                        <span className="text-xs font-bold text-slate-300">
+                          RM {calculationResults.perDayRate.toFixed(2)} / day
+                        </span>
+                      </div>
                     </div>
                   </div>
 
