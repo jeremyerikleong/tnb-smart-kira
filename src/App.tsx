@@ -457,7 +457,7 @@ export default function App() {
                   ref={exportRef}
                   className="bg-slate-900 border border-slate-700 rounded-2xl p-6 text-slate-100 shadow-2xl space-y-5"
                 >
-                  <div className="flex items-center space-x-2 pb-4">
+                  <div className="flex items-center space-x-2">
                     <AppLogo />
                     <span className="font-bold text-sm bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
                       TNB Smart Kira
