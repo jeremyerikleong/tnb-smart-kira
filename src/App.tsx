@@ -1,11 +1,15 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Zap, RotateCcw, Calendar, Moon } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { renderToString } from 'react-dom/server';
+import { toPng } from 'html-to-image';
+import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Camera, RotateCcw, Calendar, Moon } from 'lucide-react';
+
 import type { BillState, Roommate } from './types';
 import { DEFAULT_STATE } from './consts';
 import Guidance from './components/Guidance';
 import EmptyBillSummary from './components/EmptyBillSummary';
 import ConfirmModal from './components/ConfirmModal';
 import Footer from './components/Footer';
+import AppLogo from './components/AppLogo';
 
 export default function App() {
   const [state, setState] = useState<BillState>(() => {
@@ -22,6 +26,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'calculator' | 'guide'>('calculator');
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -129,17 +134,56 @@ export default function App() {
     document.body.removeChild(textArea);
   };
 
+
+  async function handleCaptureSnapshot() {
+    if (!summaryRef.current) return;
+
+    const summaryNode = summaryRef.current;
+
+    const excludeElements = summaryNode.querySelectorAll('.snapshot-exclude') as NodeListOf<HTMLElement>;
+    excludeElements.forEach(el => {
+      el.style.display = 'none';
+    });
+
+    const brandingHeader = document.createElement('div');
+    brandingHeader.className = 'snapshot-brand-header flex items-center space-x-2 pb-4';
+    brandingHeader.innerHTML = `${renderToString(<AppLogo />)}
+      <span class="font-bold text-sm bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">TNB Smart Kira</span>
+    `;
+    summaryNode.prepend(brandingHeader);
+
+    try {
+      const dataUrl = await toPng(summaryNode, {
+        cacheBust: true,
+        quality: 0.95,
+      });
+
+      const currentDate = new Date();
+      const currentMonthLabel = currentDate.toLocaleString('en-US', { month: 'short' });
+      const shortYear = currentDate.getFullYear().toString().slice(-2);
+      const dateString = `${currentMonthLabel}-${shortYear}`;
+
+      const link = document.createElement('a');
+      link.download = `tnb-smart-kira-summary-${dateString}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to capture bill summary screenshot:', err);
+    } finally {
+      excludeElements.forEach(el => {
+        el.style.display = '';
+      });
+      brandingHeader.remove();
+    }
+  };
+
   return (
     <>
       <div className="min-h-screen flex flex-col bg-slate-900 text-slate-100 font-sans antialiased selection:bg-yellow-500 selection:text-slate-950">
         <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-md">
           <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
-              <img
-                src="/tnb-smart-kira.jpeg"
-                alt="TNB Smart Kira Logo"
-                className="w-10 h-10 rounded-sm object-contain"
-              />
+              <AppLogo />
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
                   TNB Smart Kira
@@ -349,22 +393,34 @@ export default function App() {
                     })}
                   </div>
                 </div>
-
               </div>
 
               <div className="lg:col-span-5 space-y-6">
-                <div className="bg-linear-to-br from-slate-800 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl sticky top-20">
-
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-700 mb-5">
+                <div className="bg-linear-to-br from-slate-800 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl sticky top-20"
+                  ref={summaryRef}>
+                  <div className="flex items-start justify-between pb-4 border-b border-slate-700 mb-5">
                     <div>
                       <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
                       <p className="text-xs text-slate-400">Deducted for absent days</p>
                     </div>
-                    <div className="text-right">
-                      <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
-                      <span className="text-xl font-extrabold text-yellow-400">
-                        RM {calculationResults.netBill.toFixed(2)}
-                      </span>
+
+                    <div className="flex flex-col items-end gap-4">
+                      {state.roommates.length > 0 && (
+                        <button
+                          onClick={handleCaptureSnapshot}
+                          title="Save as Image Snapshot"
+                          className="snapshot-exclude p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-yellow-400 hover:text-yellow-300 transition cursor-pointer shadow-sm"
+                        >
+                          <Camera className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      <div className="text-right">
+                        <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
+                        <span className="text-xl font-extrabold text-yellow-400">
+                          RM {calculationResults.netBill.toFixed(2)}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -395,7 +451,7 @@ export default function App() {
 
                       <button
                         onClick={copyToClipboard}
-                        className="w-full flex items-center justify-center space-x-2 py-3 px-4 bg-linear-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 transition text-sm"
+                        className="snapshot-exclude w-full flex items-center justify-center space-x-2 py-3 px-4 bg-linear-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 transition text-sm"
                       >
                         {copied ? (
                           <>
