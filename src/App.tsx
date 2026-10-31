@@ -27,6 +27,7 @@ export default function App() {
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -136,24 +137,10 @@ export default function App() {
 
 
   async function handleCaptureSnapshot() {
-    if (!summaryRef.current) return;
-
-    const summaryNode = summaryRef.current;
-
-    const excludeElements = summaryNode.querySelectorAll('.snapshot-exclude') as NodeListOf<HTMLElement>;
-    excludeElements.forEach(el => {
-      el.style.display = 'none';
-    });
-
-    const brandingHeader = document.createElement('div');
-    brandingHeader.className = 'snapshot-brand-header flex items-center space-x-2 pb-4';
-    brandingHeader.innerHTML = `${renderToString(<AppLogo />)}
-      <span class="font-bold text-sm bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">TNB Smart Kira</span>
-    `;
-    summaryNode.prepend(brandingHeader);
+    if (!exportRef.current) return;
 
     try {
-      const dataUrl = await toPng(summaryNode, {
+      const dataUrl = await toPng(exportRef.current, {
         cacheBust: true,
         quality: 0.95,
       });
@@ -169,13 +156,8 @@ export default function App() {
       link.click();
     } catch (err) {
       console.error('Failed to capture bill summary screenshot:', err);
-    } finally {
-      excludeElements.forEach(el => {
-        el.style.display = '';
-      });
-      brandingHeader.remove();
     }
-  };
+  }
 
   return (
     <>
@@ -469,6 +451,56 @@ export default function App() {
                   )}
                 </div>
               </div>
+
+              <div style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '450px' }}>
+                <div
+                  ref={exportRef}
+                  className="bg-slate-900 border border-slate-700 rounded-2xl p-6 text-slate-100 shadow-2xl space-y-5"
+                >
+                  <div className="flex items-center space-x-2 pb-4">
+                    <AppLogo />
+                    <span className="font-bold text-sm bg-linear-to-r from-yellow-400 via-amber-200 to-white bg-clip-text text-transparent">
+                      TNB Smart Kira
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-700">
+                    <div>
+                      <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
+                      <p className="text-xs text-slate-400">Deducted for absent days</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-slate-400 uppercase tracking-wider">Net Bill</span>
+                      <span className="text-xl font-extrabold text-yellow-400">
+                        RM {calculationResults.netBill.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {calculationResults.detailedRoommates.map(r => (
+                      <div
+                        key={r.id}
+                        className="bg-slate-800/80 border border-slate-700 rounded-xl p-4 flex items-center justify-between"
+                      >
+                        <div className="space-y-1">
+                          <h3 className="text-sm font-bold text-white">{r.name}</h3>
+                          <p className="text-xs text-slate-400">
+                            {r.presentDays} days present ({r.safeAbsent} days away)
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-xs text-slate-400 block">To Pay</span>
+                          <span className="text-base font-extrabold text-yellow-400">
+                            RM {r.shareAmount.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
             </div>
           )}
         </main>
