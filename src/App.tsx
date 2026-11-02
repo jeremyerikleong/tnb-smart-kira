@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { renderToString } from 'react-dom/server';
 import { toPng } from 'html-to-image';
 import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Camera, RotateCcw, Calendar, Moon } from 'lucide-react';
 
@@ -134,7 +133,6 @@ export default function App() {
     }
     document.body.removeChild(textArea);
   };
-
 
   async function handleCaptureSnapshot() {
     if (!exportRef.current) return;
