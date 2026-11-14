@@ -62,7 +62,9 @@ export default function App() {
         shareAmount = ratio * netBill;
       }
 
-      return { ...r, ratio, shareAmount };
+      const displayName = r.name.trim() !== '' ? r.name : 'Unnamed Roommate';
+
+      return { ...r, name: displayName, ratio, shareAmount };
     });
 
     return { netBill, perDayRate, totalPresentDaysSum, detailedRoommates };
