@@ -118,21 +118,16 @@ export default function App() {
     return text;
   };
 
-  function copyToClipboard() {
+  async function copyToClipboard() {
     const text = generateSummary();
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    document.body.appendChild(textArea);
-    textArea.select();
     try {
-      document.execCommand('copy');
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to copy text:', err);
     }
-    document.body.removeChild(textArea);
-  };
+  }
 
   async function handleCaptureSnapshot() {
     if (!exportRef.current) return;
