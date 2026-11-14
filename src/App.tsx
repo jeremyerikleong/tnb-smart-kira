@@ -212,17 +212,18 @@ export default function App() {
                     <div className="p-2 bg-yellow-500/10 rounded-lg text-yellow-400">
                       <FileText className="w-5 h-5" />
                     </div>
-                    <h2 className="font-bold text-base text-white">1. Bill & Billing Cycle Details</h2>
+                    <h2 className="font-bold text-base text-white">Bill & Billing Cycle Details</h2>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      <label htmlFor="total-bill-amount" className="block text-xs font-medium text-slate-300 mb-1.5">
                         Total TNB Bill Amount (RM) *
                       </label>
                       <div className="relative">
                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-sm font-semibold">RM</span>
                         <input
+                          id="total-bill-amount"
                           type="text"
                           inputMode="decimal"
                           value={state.totalBillAmount === 0 ? '' : state.totalBillAmount}
@@ -248,7 +249,7 @@ export default function App() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      <label htmlFor="total-days-in-month" className="block text-xs font-medium text-slate-300 mb-1.5">
                         Total Days in This Month / Cycle
                       </label>
                       <div className="relative">
@@ -256,6 +257,7 @@ export default function App() {
                           <Calendar className="w-4 h-4 text-slate-400" />
                         </span>
                         <input
+                          id="total-days-in-month"
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
@@ -272,12 +274,13 @@ export default function App() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                      <label htmlFor="estimated-per-day-rate" className="block text-xs font-medium text-slate-300 mb-1.5">
                         Estimated Per-Day Rate (RM)
                       </label>
                       <div className="relative">
                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-yellow-400 text-sm font-bold">RM</span>
                         <input
+                          id="estimated-per-day-rate"
                           type="text"
                           readOnly
                           tabIndex={-1}
