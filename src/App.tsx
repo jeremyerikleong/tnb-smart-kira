@@ -47,13 +47,14 @@ export default function App() {
   });
 
   const [copied, setCopied] = useState(false);
-  const [snapshotToast, setSnapshotToast] = useState<string | null>(null);
+  const [snapshotToast, setSnapshotToast] = useState<{ message: string; visible: boolean } | null>(null);
   const [activeTab, setActiveTab] = useState<'calculator' | 'guide'>('calculator');
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const hideToastTimerRef = useRef<number | null>(null);
+  const removeToastTimerRef = useRef<number | null>(null);
 
   const selectedMonth = state.billingMonth ?? currentMonth;
   const selectedYear = state.billingYear ?? currentYear;
@@ -76,9 +77,8 @@ export default function App() {
 
   useEffect(() => {
     return () => {
-      if (toastTimerRef.current) {
-        window.clearTimeout(toastTimerRef.current);
-      }
+      if (hideToastTimerRef.current) window.clearTimeout(hideToastTimerRef.current);
+      if (removeToastTimerRef.current) window.clearTimeout(removeToastTimerRef.current);
     };
   }, []);
 
@@ -120,13 +120,24 @@ export default function App() {
   }, [state]);
 
   function showSnapshotToast(message: string) {
-    setSnapshotToast(message);
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setSnapshotToast(null);
-    }, 3000);
+    if (hideToastTimerRef.current) window.clearTimeout(hideToastTimerRef.current);
+    if (removeToastTimerRef.current) window.clearTimeout(removeToastTimerRef.current);
+
+    setSnapshotToast({ message, visible: false });
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setSnapshotToast(prev => (prev ? { ...prev, visible: true } : null));
+      });
+    });
+
+    hideToastTimerRef.current = window.setTimeout(() => {
+      setSnapshotToast(prev => (prev ? { ...prev, visible: false } : null));
+
+      removeToastTimerRef.current = window.setTimeout(() => {
+        setSnapshotToast(null);
+      }, 450);
+    }, 2600);
   }
 
   function handleMonthOrYearChange(newMonth: number, newYear: number) {
@@ -641,12 +652,15 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-50 flex items-center space-x-2.5 bg-slate-950 border border-yellow-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium"
+            className={`fixed bottom-5 right-5 z-50 flex items-center space-x-2.5 bg-slate-950 border border-yellow-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium transition-all duration-450 ease-out pointer-events-none ${snapshotToast.visible
+              ? 'opacity-100 translate-x-0'
+              : 'opacity-0 translate-x-12'
+              }`}
           >
             <span className="w-5 h-5 rounded-full bg-yellow-500/20 text-yellow-400 flex items-center justify-center shrink-0">
               <Check className="w-3.5 h-3.5" />
             </span>
-            <span>{snapshotToast}</span>
+            <span>{snapshotToast.message}</span>
           </div>
         )}
       </div>
