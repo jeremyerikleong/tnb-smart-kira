@@ -4,21 +4,12 @@ import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Camera, Rotat
 
 import type { BillState, Roommate } from './types';
 import { DEFAULT_STATE } from './consts';
+import { MONTHS, SHORT_MONTHS } from './consts/dates';
 import Guidance from './components/Guidance';
 import EmptyBillSummary from './components/EmptyBillSummary';
 import ConfirmModal from './components/ConfirmModal';
 import Footer from './components/Footer';
 import AppLogo from './components/AppLogo';
-
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-const SHORT_MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-];
 
 export default function App() {
   const currentYear = new Date().getFullYear();
@@ -223,7 +214,7 @@ export default function App() {
       const monthSlug = SHORT_MONTHS[selectedMonth].toLowerCase();
       const shortYear = selectedYear.toString().slice(-2);
       const dateString = `${monthSlug}-${shortYear}`;
-      const filename = `tnb-smart-kira-summary-${dateString}.png`;
+      const filename = `tnb-smart-kira-${dateString}.png`;
 
       const link = document.createElement('a');
       link.download = filename;
