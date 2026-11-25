@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { toPng } from 'html-to-image';
-import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Camera, RotateCcw, Calendar, Moon } from 'lucide-react';
+import { Users, FileText, Share2, Check, Plus, Trash2, HelpCircle, Camera, RotateCcw, Calendar, Moon, ChevronDown } from 'lucide-react';
 
 import type { BillState, Roommate } from './types';
 import { DEFAULT_STATE } from './consts';
@@ -10,15 +10,40 @@ import ConfirmModal from './components/ConfirmModal';
 import Footer from './components/Footer';
 import AppLogo from './components/AppLogo';
 
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const SHORT_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
 export default function App() {
-  const [state, setState] = useState<BillState>(() => {
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+
+  const [state, setState] = useState<BillState & { billingMonth?: number; billingYear?: number }>(() => {
     try {
       const saved = localStorage.getItem('tnb_bill_days_v1');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_STATE,
+          billingMonth: currentMonth,
+          billingYear: currentYear,
+          ...parsed,
+        };
+      }
     } catch (evt) {
       console.error(evt);
     }
-    return DEFAULT_STATE;
+    return {
+      ...DEFAULT_STATE,
+      billingMonth: currentMonth,
+      billingYear: currentYear,
+    };
   });
 
   const [copied, setCopied] = useState(false);
@@ -27,6 +52,17 @@ export default function App() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
+
+  const selectedMonth = state.billingMonth ?? currentMonth;
+  const selectedYear = state.billingYear ?? currentYear;
+
+  const yearOptions = useMemo(() => {
+    const years: number[] = [];
+    for (let y = currentYear - 5; y <= currentYear + 2; y++) {
+      years.push(y);
+    }
+    return years;
+  }, [currentYear]);
 
   useEffect(() => {
     try {
@@ -37,11 +73,14 @@ export default function App() {
   }, [state]);
 
   const calculationResults = useMemo(() => {
-    const totalDays = Math.max(1, state.totalDaysInMonth);
-    const netBill = Math.max(0, state.totalBillAmount);
+    const parsedDays = Number(state.totalDaysInMonth);
+    const totalDays = Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : 1;
+
+    const parsedBill = parseFloat(String(state.totalBillAmount));
+    const netBill = Number.isFinite(parsedBill) && parsedBill > 0 ? parsedBill : 0;
 
     const roommatesWithPresence = state.roommates.map(r => {
-      const safeAbsent = Math.min(totalDays, Math.max(0, r.absentDays));
+      const safeAbsent = Math.min(totalDays, Math.max(0, Number(r.absentDays) || 0));
       const presentDays = totalDays - safeAbsent;
 
       return { ...r, presentDays, safeAbsent };
@@ -57,7 +96,7 @@ export default function App() {
       if (totalPresentDaysSum > 0) {
         ratio = r.presentDays / totalPresentDaysSum;
         shareAmount = ratio * netBill;
-      } else {
+      } else if (state.roommates.length > 0) {
         ratio = 1 / state.roommates.length;
         shareAmount = ratio * netBill;
       }
@@ -70,12 +109,22 @@ export default function App() {
     return { netBill, perDayRate, totalPresentDaysSum, detailedRoommates };
   }, [state]);
 
+  function handleMonthOrYearChange(newMonth: number, newYear: number) {
+    const daysInSelectedMonth = new Date(newYear, newMonth + 1, 0).getDate();
+    setState(prev => ({
+      ...prev,
+      billingMonth: newMonth,
+      billingYear: newYear,
+      totalDaysInMonth: daysInSelectedMonth,
+    }));
+  }
+
   function updateRoommate(id: string, field: keyof Roommate, value: any) {
     setState(prev => ({
       ...prev,
       roommates: prev.roommates.map(r => r.id === id ? { ...r, [field]: value } : r)
     }));
-  };
+  }
 
   function addRoommate() {
     setState(prev => ({
@@ -101,10 +150,10 @@ export default function App() {
   }
 
   function generateSummary() {
-    const dateStr = new Date().toLocaleDateString('en-MY', { month: 'short', year: 'numeric' });
+    const dateStr = `${SHORT_MONTHS[selectedMonth]} ${selectedYear}`;
     let text = `⚡ *TNB Smart Kira - ${dateStr}* ⚡\n`;
     text += `━━━━━━━━━━━━━━━━━━━\n`;
-    text += `📄 *Total Bill:* RM ${state.totalBillAmount.toFixed(2)}\n`;
+    text += `📄 *Total Bill:* RM ${Number(state.totalBillAmount).toFixed(2)}\n`;
     text += `📅 *Billing Cycle:* ${state.totalDaysInMonth} Days\n`;
     text += `💡 *Per Day Rate:* RM ${calculationResults.perDayRate.toFixed(2)}/day\n`;
     text += `━━━━━━━━━━━━━━━━━━━\n\n`;
@@ -118,7 +167,7 @@ export default function App() {
 
     text += `Calculated via TNB Smart Kira`;
     return text;
-  };
+  }
 
   async function copyToClipboard() {
     const text = generateSummary();
@@ -140,9 +189,8 @@ export default function App() {
         quality: 0.95,
       });
 
-      const currentDate = new Date();
-      const currentMonthLabel = currentDate.toLocaleString('en-US', { month: 'short' });
-      const shortYear = currentDate.getFullYear().toString().slice(-2);
+      const currentMonthLabel = SHORT_MONTHS[selectedMonth];
+      const shortYear = selectedYear.toString().slice(-2);
       const dateString = `${currentMonthLabel}-${shortYear}`;
 
       const link = document.createElement('a');
@@ -216,6 +264,48 @@ export default function App() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="billing-month" className="block text-xs font-medium text-slate-300 mb-1.5">
+                        Billing Month
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="billing-month"
+                          value={selectedMonth}
+                          onChange={evt => handleMonthOrYearChange(Number(evt.target.value), selectedYear)}
+                          className="w-full appearance-none bg-slate-900 border border-slate-700 rounded-xl pl-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-500 transition cursor-pointer"
+                        >
+                          {MONTHS.map((month, idx) => (
+                            <option key={month} value={idx}>
+                              {month}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="billing-year" className="block text-xs font-medium text-slate-300 mb-1.5">
+                        Billing Year
+                      </label>
+                      <div className="relative">
+                        <select
+                          id="billing-year"
+                          value={selectedYear}
+                          onChange={evt => handleMonthOrYearChange(selectedMonth, Number(evt.target.value))}
+                          className="w-full appearance-none bg-slate-900 border border-slate-700 rounded-xl pl-3.5 pr-9 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-500 transition cursor-pointer"
+                        >
+                          {yearOptions.map(year => (
+                            <option key={year} value={year}>
+                              {year}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown className="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                      </div>
+                    </div>
+
                     <div>
                       <label htmlFor="total-bill-amount" className="block text-xs font-medium text-slate-300 mb-1.5">
                         Total TNB Bill Amount (RM) *
@@ -381,7 +471,12 @@ export default function App() {
                   <div className="flex items-start justify-between pb-4 border-b border-slate-700 mb-5">
                     <div>
                       <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
-                      <p className="text-xs text-slate-400">Deducted for absent days</p>
+                      <p className="text-xs text-slate-400">
+                        {MONTHS[selectedMonth]} {selectedYear}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Deducted for absent days
+                      </p>
                     </div>
 
                     <div className="flex flex-col items-end gap-4">
@@ -465,7 +560,12 @@ export default function App() {
                   <div className="flex items-start justify-between pb-4 border-b border-slate-700">
                     <div>
                       <h2 className="text-base font-bold text-white">Prorated Bill Summary</h2>
-                      <p className="text-xs text-slate-400">Deducted for absent days</p>
+                      <p className="text-xs text-slate-400">
+                        {MONTHS[selectedMonth]} {selectedYear}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Deducted for absent days
+                      </p>
                     </div>
                     <div className="text-right space-y-1">
                       <div>
@@ -520,7 +620,13 @@ export default function App() {
         title="Reset Form"
         message="Are you sure you want to reset all data? This will clear all bill details, cycle days, and housemate records back to default."
         confirmText="Reset"
-        onConfirm={() => setState(DEFAULT_STATE)}
+        onConfirm={() =>
+          setState({
+            ...DEFAULT_STATE,
+            billingMonth: currentMonth,
+            billingYear: currentYear,
+          })
+        }
         onClose={() => setResetModalOpen(false)}
       />
 
