@@ -47,11 +47,13 @@ export default function App() {
   });
 
   const [copied, setCopied] = useState(false);
+  const [snapshotToast, setSnapshotToast] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'calculator' | 'guide'>('calculator');
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const selectedMonth = state.billingMonth ?? currentMonth;
   const selectedYear = state.billingYear ?? currentYear;
@@ -71,6 +73,14 @@ export default function App() {
       console.error(evt);
     }
   }, [state]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const calculationResults = useMemo(() => {
     const parsedDays = Number(state.totalDaysInMonth);
@@ -108,6 +118,16 @@ export default function App() {
 
     return { netBill, perDayRate, totalPresentDaysSum, detailedRoommates };
   }, [state]);
+
+  function showSnapshotToast(message: string) {
+    setSnapshotToast(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setSnapshotToast(null);
+    }, 3000);
+  }
 
   function handleMonthOrYearChange(newMonth: number, newYear: number) {
     const daysInSelectedMonth = new Date(newYear, newMonth + 1, 0).getDate();
@@ -192,11 +212,14 @@ export default function App() {
       const monthSlug = SHORT_MONTHS[selectedMonth].toLowerCase();
       const shortYear = selectedYear.toString().slice(-2);
       const dateString = `${monthSlug}-${shortYear}`;
+      const filename = `tnb-smart-kira-summary-${dateString}.png`;
 
       const link = document.createElement('a');
-      link.download = `tnb-smart-kira-summary-${dateString}.png`;
+      link.download = filename;
       link.href = dataUrl;
       link.click();
+
+      showSnapshotToast(`Saved ${filename}`);
     } catch (err) {
       console.error('Failed to capture bill summary screenshot:', err);
     }
@@ -613,6 +636,19 @@ export default function App() {
         </main>
 
         <Footer />
+
+        {snapshotToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 right-5 z-50 flex items-center space-x-2.5 bg-slate-950 border border-yellow-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium"
+          >
+            <span className="w-5 h-5 rounded-full bg-yellow-500/20 text-yellow-400 flex items-center justify-center shrink-0">
+              <Check className="w-3.5 h-3.5" />
+            </span>
+            <span>{snapshotToast}</span>
+          </div>
+        )}
       </div>
 
       <ConfirmModal
