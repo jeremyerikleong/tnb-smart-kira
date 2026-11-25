@@ -189,9 +189,9 @@ export default function App() {
         quality: 0.95,
       });
 
-      const currentMonthLabel = SHORT_MONTHS[selectedMonth];
+      const monthSlug = SHORT_MONTHS[selectedMonth].toLowerCase();
       const shortYear = selectedYear.toString().slice(-2);
-      const dateString = `${currentMonthLabel}-${shortYear}`;
+      const dateString = `${monthSlug}-${shortYear}`;
 
       const link = document.createElement('a');
       link.download = `tnb-smart-kira-summary-${dateString}.png`;
