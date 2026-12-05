@@ -110,6 +110,10 @@ export default function App() {
     return { netBill, perDayRate, totalPresentDaysSum, detailedRoommates };
   }, [state]);
 
+  function formatDays(count: number) {
+    return `${count} ${count === 1 ? 'day' : 'days'}`;
+  }
+
   function showSnapshotToast(message: string) {
     if (hideToastTimerRef.current) window.clearTimeout(hideToastTimerRef.current);
     if (removeToastTimerRef.current) window.clearTimeout(removeToastTimerRef.current);
@@ -183,7 +187,7 @@ export default function App() {
 
     calculationResults.detailedRoommates.forEach((r, idx) => {
       text += `${idx + 1}. *${r.name}*\n`;
-      text += `   • Present: ${r.presentDays} days (${r.safeAbsent} days away)\n`;
+      text += `   • Present: ${formatDays(r.presentDays)} (${formatDays(r.safeAbsent)} away)\n`;
       text += `   • *Pay: RM ${r.shareAmount.toFixed(2)}*\n\n`;
     });
 
@@ -473,7 +477,7 @@ export default function App() {
                                 <Moon className="w-3 h-3 text-yellow-400" />
                                 <span>Present</span>
                               </span>
-                              <span className="text-xs font-bold text-yellow-400">{presentDays} days</span>
+                              <span className="text-xs font-bold text-yellow-400">{formatDays(presentDays)}</span>
                             </div>
                           </div>
 
@@ -535,7 +539,7 @@ export default function App() {
                             <div className="space-y-1">
                               <h3 className="text-sm font-bold text-white">{r.name}</h3>
                               <p className="text-xs text-slate-400">
-                                {r.presentDays} days present ({r.safeAbsent} days away)
+                                {formatDays(r.presentDays)} present ({formatDays(r.safeAbsent)} away)
                               </p>
                             </div>
 
@@ -618,7 +622,7 @@ export default function App() {
                         <div className="space-y-1">
                           <h3 className="text-sm font-bold text-white">{r.name}</h3>
                           <p className="text-xs text-slate-400">
-                            {r.presentDays} days present ({r.safeAbsent} days away)
+                            {formatDays(r.presentDays)} present ({formatDays(r.safeAbsent)} away)
                           </p>
                         </div>
                         <div className="text-right">
